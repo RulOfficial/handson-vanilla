@@ -13,7 +13,6 @@ import net.minecraft.world.entity.monster.Shulker;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.AbstractChestBlock;
 import net.minecraft.world.level.block.BarrelBlock;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.EnderChestBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
@@ -26,6 +25,7 @@ import net.minecraft.world.phys.Vec3;
 
 import com.pockyl.diegesis.api.client.motion.HandMotion;
 import com.pockyl.diegesis.api.client.motion.WorldHooks;
+import com.pockyl.handson_vanilla.ModBlockTags;
 import com.pockyl.handson_vanilla.client.hands.MotionConfig.Kind;
 
 import java.lang.ref.WeakReference;
@@ -111,13 +111,13 @@ final class ChestHands {
         WorldHooks.holdSounds(() -> MotionConfig.isOn(Kind.CHESTS), SoundEvents.CHEST_OPEN, SoundEvents.CHEST_CLOSE,
                 SoundEvents.ENDER_CHEST_OPEN, SoundEvents.ENDER_CHEST_CLOSE, SoundEvents.BARREL_OPEN, SoundEvents.BARREL_CLOSE,
                 SoundEvents.SHULKER_BOX_OPEN, SoundEvents.SHULKER_BOX_CLOSE);
-        BlockHands.onClick(state -> isLidded(state.getBlock()) || state.getBlock() instanceof BarrelBlock, (player, hand, hit, state) -> {
+        BlockHands.onClick(state -> isLidded(state) || state.getBlock() instanceof BarrelBlock, (player, hand, hit, state) -> {
             BlockPos pos = hit.getBlockPos();
             if (!isBlocked(player.level(), pos, state) && open(player, hand, pos, state, hit.getLocation())) {
                 BlockHands.clicked(pos);
             }
         });
-        WorldHooks.onBlockEvent(state -> isLidded(state.getBlock()), (level, pos, state, type, data) -> {
+        WorldHooks.onBlockEvent(ChestHands::isLidded, (level, pos, state, type, data) -> {
             if (type == OPEN_COUNT) {
                 changed(level, pos, state, data > 0);
             }
@@ -127,8 +127,14 @@ final class ChestHands {
                 (level, pos, before, now) -> changed(level, pos, before, now.getValue(BarrelBlock.OPEN)));
     }
 
-    private static boolean isLidded(Block block) {
-        return block instanceof ChestBlock || block instanceof EnderChestBlock || block instanceof ShulkerBoxBlock;
+    private static boolean isLidded(BlockState state) {
+        return state.getBlock() instanceof ChestBlock || state.getBlock() instanceof EnderChestBlock
+                || state.getBlock() instanceof ShulkerBoxBlock || state.is(ModBlockTags.CHESTS);
+    }
+
+    private static boolean isChest(BlockState state) {
+        return state.getBlock() instanceof AbstractChestBlock || state.getBlock() instanceof EnderChestBlock
+                || state.is(ModBlockTags.CHESTS);
     }
 
     /** Whether it does not open, as far as the client can tell: a block or a cat on it. */
@@ -147,7 +153,8 @@ final class ChestHands {
 
     /** The other half of a double chest; null when there is none. */
     private static BlockPos other(BlockPos pos, BlockState state) {
-        return state.getBlock() instanceof ChestBlock && state.hasProperty(ChestBlock.TYPE) && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE
+        return isChest(state) && state.hasProperty(ChestBlock.TYPE) && state.hasProperty(HorizontalDirectionalBlock.FACING)
+                && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE
                 ? pos.relative(ChestBlock.getConnectedDirection(state)) : null;
     }
 
@@ -240,11 +247,15 @@ final class ChestHands {
     private static Grip grip(Opened opened, boolean opens) {
         Vec3 middle = Vec3.atCenterOf(opened.pos);
         Vec3 from = opened.player().position().subtract(middle);
-        if (opened.state.getBlock() instanceof AbstractChestBlock) {
+        if (isChest(opened.state) && opened.state.hasProperty(HorizontalDirectionalBlock.FACING)) {
             return chest(opened, middle, from, opens);
         }
         if (opened.state.getBlock() instanceof ShulkerBoxBlock) {
             return box(opened, middle, from);
+        }
+        if (!opened.state.hasProperty(BarrelBlock.FACING)) {
+            Vec3 top = middle.add(0.0, 0.5, 0.0);
+            return Grip.of(share -> top, top, 0.05, Direction.UP);
         }
         Direction facing = opened.state.getValue(BarrelBlock.FACING);
         Vec3 out = normal(facing);

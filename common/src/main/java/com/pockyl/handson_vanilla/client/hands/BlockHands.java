@@ -71,6 +71,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import com.pockyl.diegesis.api.client.motion.HandMotion;
 import com.pockyl.diegesis.api.client.motion.WorldHooks;
 import com.pockyl.handson_vanilla.HandsOnVanilla;
+import com.pockyl.handson_vanilla.ModBlockTags;
 import com.pockyl.handson_vanilla.client.hands.MotionConfig.Kind;
 
 import java.util.HashMap;
@@ -342,7 +343,7 @@ public final class BlockHands {
     // ------------------------------------------------------------------------------------------------ things put in
 
     private static void composter() {
-        onClick(state -> state.getBlock() instanceof ComposterBlock, (player, hand, hit, state) -> {
+        onClick(BlockHands::isComposter, (player, hand, hit, state) -> {
             int level = state.getValue(ComposterBlock.LEVEL);
             ItemStack stack = player.getItemInHand(hand);
             boolean take = level == ComposterBlock.READY;
@@ -352,13 +353,18 @@ public final class BlockHands {
             }
         });
         // By itself it goes from full to ready.
-        WorldHooks.onPlayerChange((before, now) -> before.getBlock() instanceof ComposterBlock && now.is(before.getBlock())
+        WorldHooks.onPlayerChange((before, now) -> isComposter(before) && isComposter(now) && now.is(before.getBlock())
                 && now.getValue(ComposterBlock.LEVEL) != ComposterBlock.READY
                 && now.getValue(ComposterBlock.LEVEL).intValue() != before.getValue(ComposterBlock.LEVEL), (player, hand, pos, before, now) -> {
             if (!answers(player, pos)) {
                 compost(player, hand, pos, before, now.getValue(ComposterBlock.LEVEL) < before.getValue(ComposterBlock.LEVEL));
             }
         });
+    }
+
+    private static boolean isComposter(BlockState state) {
+        return (state.getBlock() instanceof ComposterBlock || state.is(ModBlockTags.COMPOSTERS))
+                && state.hasProperty(ComposterBlock.LEVEL);
     }
 
     private static boolean compost(AbstractClientPlayer player, InteractionHand hand, BlockPos pos, BlockState before, boolean take) {
@@ -378,18 +384,23 @@ public final class BlockHands {
     }
 
     private static void jukebox() {
-        onClick(state -> state.getBlock() instanceof JukeboxBlock, (player, hand, hit, state) -> {
+        onClick(BlockHands::isJukebox, (player, hand, hit, state) -> {
             boolean full = state.getValue(JukeboxBlock.HAS_RECORD);
             if ((full || player.getItemInHand(hand).has(DataComponents.JUKEBOX_PLAYABLE)) && disc(player, hand, hit.getBlockPos(), state, !full)) {
                 clicked(hit.getBlockPos());
             }
         });
-        WorldHooks.onPlayerChange((before, now) -> before.getBlock() instanceof JukeboxBlock && turned(before, now, JukeboxBlock.HAS_RECORD),
+        WorldHooks.onPlayerChange((before, now) -> isJukebox(before) && turned(before, now, JukeboxBlock.HAS_RECORD),
                 (player, hand, pos, before, now) -> {
                     if (!answers(player, pos)) {
                         disc(player, hand, pos, before, now.getValue(JukeboxBlock.HAS_RECORD));
                     }
                 });
+    }
+
+    private static boolean isJukebox(BlockState state) {
+        return (state.getBlock() instanceof JukeboxBlock || state.is(ModBlockTags.JUKEBOX_NOTEBLOCKS))
+                && state.hasProperty(JukeboxBlock.HAS_RECORD);
     }
 
     /** A disc into the jukebox's slot; the game throws it out again by itself, at a tap of the hand. */
@@ -486,10 +497,10 @@ public final class BlockHands {
             }
         });
         // What the client hears of from the server only.
-        onClick(state -> state.getBlock() instanceof DaylightDetectorBlock || state.getBlock() instanceof NoteBlock,
+        onClick(state -> state.getBlock() instanceof DaylightDetectorBlock || isNoteBlock(state),
                 (player, hand, hit, state) -> {
                     // A head goes onto a note block.
-                    if (!(state.getBlock() instanceof NoteBlock && hit.getDirection() == Direction.UP
+                    if (!(isNoteBlock(state) && hit.getDirection() == Direction.UP
                             && player.getItemInHand(hand).is(ItemTags.NOTE_BLOCK_TOP_INSTRUMENTS))
                             && redstone(player, hand, hit.getBlockPos(), state, state)) {
                         clicked(hit.getBlockPos());
@@ -501,8 +512,13 @@ public final class BlockHands {
     private static boolean isSet(BlockState before, BlockState now) {
         return differs(before, now, BlockStateProperties.DELAY) || differs(before, now, BlockStateProperties.MODE_COMPARATOR)
                 || before.getBlock() instanceof DaylightDetectorBlock && differs(before, now, BlockStateProperties.INVERTED)
-                || before.getBlock() instanceof NoteBlock && differs(before, now, BlockStateProperties.NOTE)
+                || isNoteBlock(before) && differs(before, now, BlockStateProperties.NOTE)
                 || before.getBlock() instanceof RedStoneWireBlock && isDot(before) != isDot(now);
+    }
+
+    private static boolean isNoteBlock(BlockState state) {
+        return (state.getBlock() instanceof NoteBlock || state.is(ModBlockTags.JUKEBOX_NOTEBLOCKS))
+                && state.hasProperty(BlockStateProperties.NOTE);
     }
 
     private static boolean differs(BlockState before, BlockState now, Property<?> property) {
@@ -530,7 +546,7 @@ public final class BlockHands {
             Vec3 torch = along(pos, before, -5.0, 4.0);
             motion = motion(Kind.REDSTONE, "tap", player, free(player, hand), before, torch, Direction.UP);
         } else {
-            motion = motion(Kind.REDSTONE, before.getBlock() instanceof NoteBlock ? "press" : "tap", player, free(player, hand), before,
+            motion = motion(Kind.REDSTONE, isNoteBlock(before) ? "press" : "tap", player, free(player, hand), before,
                     spot.point, spot.face);
         }
         return motion != null && motion.look(pos, state -> before, TOUCH).sounds(TOUCH).play();
@@ -597,18 +613,23 @@ public final class BlockHands {
     }
 
     private static void lecterns() {
-        WorldHooks.onBlockUse(state -> state.getBlock() instanceof LecternBlock && !state.getValue(LecternBlock.HAS_BOOK),
+        WorldHooks.onBlockUse(state -> isLectern(state) && !state.getValue(LecternBlock.HAS_BOOK),
                 (player, hand, hit, state) -> {
                     if (lectern(player, hand, hit.getBlockPos(), state)) {
                         clicked(hit.getBlockPos());
                     }
                 });
-        WorldHooks.onPlayerChange((before, now) -> before.getBlock() instanceof LecternBlock && turned(before, now, LecternBlock.HAS_BOOK)
+        WorldHooks.onPlayerChange((before, now) -> isLectern(before) && turned(before, now, LecternBlock.HAS_BOOK)
                 && now.getValue(LecternBlock.HAS_BOOK), (player, hand, pos, before, now) -> {
             if (!answers(player, pos)) {
                 lectern(player, hand, pos, before);
             }
         });
+    }
+
+    private static boolean isLectern(BlockState state) {
+        return (state.getBlock() instanceof LecternBlock || state.is(ModBlockTags.LECTERNS))
+                && state.hasProperty(LecternBlock.HAS_BOOK);
     }
 
     private static boolean lectern(AbstractClientPlayer player, InteractionHand hand, BlockPos pos, BlockState before) {
@@ -654,7 +675,7 @@ public final class BlockHands {
     private static void beehives() {
         // Heard at the player, before the change.
         WorldHooks.holdSounds(() -> MotionConfig.isOn(Kind.BEEHIVES), SoundEvents.BEEHIVE_SHEAR, SoundEvents.BOTTLE_FILL);
-        WorldHooks.onPlayerChange((before, now) -> before.getBlock() instanceof BeehiveBlock && now.is(before.getBlock())
+        WorldHooks.onPlayerChange((before, now) -> isBeehive(before) && isBeehive(now) && now.is(before.getBlock())
                 && now.getValue(BeehiveBlock.HONEY_LEVEL) < before.getValue(BeehiveBlock.HONEY_LEVEL), (player, hand, pos, before, now) -> {
             ItemStack stack = player.getItemInHand(hand);
             boolean sheared = stack.is(Items.SHEARS);
@@ -673,6 +694,11 @@ public final class BlockHands {
                         .on(TOUCH, () -> done[0] = true).play();
             }
         });
+    }
+
+    private static boolean isBeehive(BlockState state) {
+        return (state.getBlock() instanceof BeehiveBlock || state.is(ModBlockTags.BEEHIVES))
+                && state.hasProperty(BeehiveBlock.HONEY_LEVEL);
     }
 
     private static void pumpkins() {

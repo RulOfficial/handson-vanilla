@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.pockyl.diegesis.api.client.DiegesisClient;
+import com.pockyl.handson_vanilla.ModBlockTags;
 import com.pockyl.handson_vanilla.client.BlockTwins;
 import com.pockyl.handson_vanilla.client.FurnaceKind;
 
@@ -44,7 +45,8 @@ abstract class StationRenderersMixin {
                 && DiegesisClient.isSceneDrawn(blockEntity.getBlockPos())) {
             // Easy Anvils keeps the two pieces in the anvil and draws them lying on it: the scene's slots show them meanwhile.
             callback.cancel();
-        } else if (state.is(Blocks.LECTERN) && DiegesisClient.isSceneDrawn(blockEntity.getBlockPos())) {
+        } else if ((state.is(Blocks.LECTERN) || state.is(ModBlockTags.LECTERNS))
+                && DiegesisClient.isSceneDrawn(blockEntity.getBlockPos())) {
             // The lectern's book is the scene's, in the same place and pose, with its text on it while it is read.
             callback.cancel();
         }

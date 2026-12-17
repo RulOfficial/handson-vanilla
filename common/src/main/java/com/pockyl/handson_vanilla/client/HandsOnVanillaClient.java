@@ -12,6 +12,7 @@ import com.pockyl.diegesis.api.state.StationSchema;
 import com.pockyl.diegesis.api.station.MenuBinding;
 import com.pockyl.diegesis.api.station.StationType;
 import com.pockyl.handson_vanilla.HandsOnVanilla;
+import com.pockyl.handson_vanilla.ModBlockTags;
 import com.pockyl.handson_vanilla.client.hands.BlockHands;
 import com.pockyl.handson_vanilla.client.hands.MotionConfig;
 
@@ -74,6 +75,7 @@ public final class HandsOnVanillaClient {
         BlockHands.init();
         Diegesis.station(HandsOnVanilla.id("crafting_table"))
                 .blocks(Blocks.CRAFTING_TABLE)
+                .tag(ModBlockTags.CRAFTING_TABLES)
                 // Visual Workbench's twins of every crafting table, vanilla's and other mods', which keep the grid in the table.
                 .blocks(BlockTwins::workbenches)
                 .orientation(StationType.Orientation.PLAYER)
@@ -115,6 +117,7 @@ public final class HandsOnVanillaClient {
         DiegesisClient.registerBehavior(HandsOnVanilla.id("stonecutter"), view -> new StonecutterBehavior());
         Diegesis.station(HandsOnVanilla.id("smithing_table"))
                 .blocks(Blocks.SMITHING_TABLE)
+                .tag(ModBlockTags.SMITHING_TABLES)
                 .orientation(StationType.Orientation.PLAYER)
                 .reach(4.5)
                 // Swapped for the scene's copy while worked at, so its hammer can come off the side.
@@ -129,6 +132,7 @@ public final class HandsOnVanillaClient {
         DiegesisClient.registerBehavior(HandsOnVanilla.id("smithing_table"), view -> new SmithingTableBehavior());
         Diegesis.station(HandsOnVanilla.id("grindstone"))
                 .blocks(Blocks.GRINDSTONE)
+                .tag(ModBlockTags.GRINDSTONES)
                 // From whichever side the player comes; the behaviour turns the legs and the wheel as the block stands.
                 .orientation(StationType.Orientation.PLAYER)
                 .reach(4.5)
@@ -193,6 +197,7 @@ public final class HandsOnVanillaClient {
         DiegesisClient.registerBehavior(HandsOnVanilla.id("enchanting_table"), view -> new EnchantingTableBehavior());
         Diegesis.station(HandsOnVanilla.id("lectern"))
                 .blocks(Blocks.LECTERN)
+                .tag(ModBlockTags.LECTERNS)
                 // Read from the side the book faces, wherever the player stands.
                 .orientation(StationType.Orientation.BLOCK)
                 .reach(4.5)
@@ -200,11 +205,13 @@ public final class HandsOnVanillaClient {
                 .schema(StationSchema.builder().slots(LecternBehavior.BOOK, 1).build())
                 .menu(MenuBinding.of(MenuType.LECTERN).slots(LecternBehavior.BOOK, 0, 1).build())
                 // Without a book a lectern opens nothing: the book in the hand is laid on it.
-                .openWhen((player, pos, state) -> VanillaConfig.lectern() && state.getValue(LecternBlock.HAS_BOOK))
+                .openWhen((player, pos, state) -> VanillaConfig.lectern() && state.hasProperty(LecternBlock.HAS_BOOK)
+                        && state.getValue(LecternBlock.HAS_BOOK))
                 .register();
         DiegesisClient.registerBehavior(HandsOnVanilla.id("lectern"), view -> new LecternBehavior());
         Diegesis.station(HandsOnVanilla.id("loom"))
                 .blocks(Blocks.LOOM)
+                .tag(ModBlockTags.LOOMS)
                 .orientation(StationType.Orientation.PLAYER)
                 .reach(4.5)
                 // Banner, dye and pattern are slots; the result is the behaviour's, taken in the middle of the shuttle's pass.
@@ -217,6 +224,7 @@ public final class HandsOnVanillaClient {
         DiegesisClient.registerBehavior(HandsOnVanilla.id("loom"), view -> new LoomBehavior());
         Diegesis.station(HandsOnVanilla.id("cartography_table"))
                 .blocks(Blocks.CARTOGRAPHY_TABLE)
+                .tag(ModBlockTags.CARTOGRAPHY_TABLES)
                 .orientation(StationType.Orientation.PLAYER)
                 .reach(4.5)
                 // The map and the piece beside it are slots; the result is the behaviour's sheet hovering over the table.

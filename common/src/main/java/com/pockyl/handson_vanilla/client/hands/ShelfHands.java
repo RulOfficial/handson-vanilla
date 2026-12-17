@@ -19,6 +19,7 @@ import org.joml.Vector3f;
 
 import com.pockyl.diegesis.api.client.motion.HandMotion;
 import com.pockyl.diegesis.api.client.motion.WorldHooks;
+import com.pockyl.handson_vanilla.ModBlockTags;
 
 /**
  * A book put into a chiseled bookshelf, or taken out, goes by hand: the arm reaches for the slot and the book slides in. The
@@ -36,7 +37,7 @@ final class ShelfHands {
 
     static void init() {
         WorldHooks.holdSounds(() -> MotionConfig.isOn(MotionConfig.Kind.CHISELED_BOOKSHELF), SOUNDS);
-        WorldHooks.onBlockUse(Blocks.CHISELED_BOOKSHELF, (player, hand, hit, state) -> {
+        WorldHooks.onBlockUse(ShelfHands::isShelf, (player, hand, hit, state) -> {
             Direction facing = state.getValue(HorizontalDirectionalBlock.FACING);
             int slot = ShelfMath.slot(hit.getBlockPos(), facing, hit.getDirection(), hit.getLocation());
             if (slot < 0) {
@@ -49,8 +50,23 @@ final class ShelfHands {
                 BlockHands.clicked(hit.getBlockPos());
             }
         });
-        WorldHooks.onPlayerChange((before, now) -> before.is(Blocks.CHISELED_BOOKSHELF) && now.is(Blocks.CHISELED_BOOKSHELF),
+        WorldHooks.onPlayerChange((before, now) -> isShelf(before) && isShelf(now),
                 ShelfHands::changed);
+    }
+
+    private static boolean isShelf(BlockState state) {
+        if (!state.is(Blocks.CHISELED_BOOKSHELF) && !state.is(ModBlockTags.BOOKSHELVES)) {
+            return false;
+        }
+        if (!state.hasProperty(HorizontalDirectionalBlock.FACING)) {
+            return false;
+        }
+        for (BooleanProperty occupied : ChiseledBookShelfBlock.SLOT_OCCUPIED_PROPERTIES) {
+            if (!state.hasProperty(occupied)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static void changed(AbstractClientPlayer player, InteractionHand hand, BlockPos pos, BlockState before, BlockState now) {
@@ -81,7 +97,7 @@ final class ShelfHands {
                 .on(TOUCH, () -> dust(player, ShelfMath.middle(pos, facing, slot), facing))
                 .landed(() -> {
                     BlockState now = player.level().getBlockState(pos);
-                    return !put || !now.is(Blocks.CHISELED_BOOKSHELF) || now.getValue(occupied);
+                    return !put || !isShelf(now) || now.getValue(occupied);
                 })
                 .play();
     }

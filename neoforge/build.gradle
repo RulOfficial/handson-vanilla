@@ -48,7 +48,7 @@ configurations {
 
 dependencies {
     // NeoForge mods are published in Mojang names: Diegesis runs in the development environment as it is, mixins included.
-    implementation "com.pockyl.diegesis:neoforge:${diegesis_version}"
+    implementation "maven.modrinth:diegesis-api:${diegesis_version}+1.21.1-neoforge"
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
     compileOnly "dev.emi:emi-neoforge:${emi_version}:api"

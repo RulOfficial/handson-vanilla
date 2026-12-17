@@ -9,6 +9,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 import com.pockyl.handson_vanilla.HandsOnVanilla;
+import com.pockyl.handson_vanilla.ModBlockTags;
 
 import java.lang.reflect.Method;
 import java.util.Map;
@@ -63,7 +64,8 @@ public final class BlockTwins {
 
     /** Whether the crafting table station works at this block: vanilla's crafting table, or Visual Workbench's twin of any table. */
     public static boolean craftingTable(BlockState state) {
-        return state.is(Blocks.CRAFTING_TABLE) || workbenches().contains(state.getBlock());
+        return state.is(Blocks.CRAFTING_TABLE) || state.is(ModBlockTags.CRAFTING_TABLES)
+                || workbenches().contains(state.getBlock());
     }
 
     /** The vanilla block {@code state} stands for: itself, or the one an Easy Magic, Easy Anvils or Visual Workbench twin was made from. */
